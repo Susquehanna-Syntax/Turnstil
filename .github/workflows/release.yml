@@ -19,6 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Anything after the version must be a release candidate or experimental
+      # build, so a mistyped tag can never reach latest or a channel by accident.
+      - name: Check the tag
+        if: github.event_name == 'push'
+        run: |
+          if ! echo "${GITHUB_REF_NAME}" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-(rc|ex)[0-9]+)?$'; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not vX.Y.Z, vX.Y.Z-rcN or vX.Y.Z-exN"; exit 1
+          fi
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -36,9 +45,13 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          # v2027.1.0 -> 2027.1.0 and latest; -rcN -> rc-latest; -exN -> ex-latest.
+          flavor: latest=false
           tags: |
             type=ref,event=tag
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+            type=raw,value=rc-latest,enable=${{ contains(github.ref_name, '-rc') }}
+            type=raw,value=ex-latest,enable=${{ contains(github.ref_name, '-ex') }}
 
       - name: Build and push
         uses: docker/build-push-action@v5
