@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ theme_mode }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1c1c21">
+    <meta name="theme-color" content="{{ theme_color }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Turnstil">
@@ -74,6 +74,7 @@
 
         /* ── Base ── */
         html { color-scheme: dark; }
+        html[data-theme="light"] { color-scheme: light; }
         body, .sidebar, .card, .main-content, .modal-card, input, select, textarea, button, table, th, td {
             transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
         }
@@ -1186,6 +1187,9 @@ document.addEventListener('keydown', function(e) {
 
 /* Theme toggle */
 var _themeReady = true;
+function setThemeCookie(theme) {
+    document.cookie = 'theme=' + theme + ';path=/;max-age=31536000;samesite=lax';
+}
 function toggleTheme() {
     if (!_themeReady) return;
     _themeReady = false;
@@ -1194,6 +1198,7 @@ function toggleTheme() {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.style.colorScheme = theme;
     localStorage.setItem('theme', theme);
+    setThemeCookie(theme);
     updateThemeIcon(theme);
     setTimeout(function() { _themeReady = true; }, 400);
 }
@@ -1211,6 +1216,8 @@ function updateThemeIcon(theme) {
     var saved = localStorage.getItem('theme') || 'dark';
     document.documentElement.setAttribute('data-theme', saved);
     document.documentElement.style.colorScheme = saved;
+    // Keep the cookie the server renders from in step with localStorage.
+    setThemeCookie(saved);
     updateThemeIcon(saved);
 })();
 </script>
